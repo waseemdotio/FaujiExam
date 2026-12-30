@@ -72,13 +72,21 @@ body:not(.adm) main .dl{display:none}
 #login input:-webkit-autofill{-webkit-text-fill-color:#ffe9a8;-webkit-box-shadow:0 0 0 40px #111 inset}
 #login button{background:linear-gradient(90deg,#a67c00,#ffdf6b,#a67c00);color:#000;font-weight:700}
 @media (orientation:landscape) and (min-height:520px){#login form{position:absolute;right:.4vw;top:32%;bottom:19%;width:max(300px,23vw)!important;margin:0!important;align-content:center}}
+#login{justify-content:center!important;align-items:center!important}
+#login form{position:static!important;margin:auto!important;width:min(92%,300px)!important}
+#share #map iframe{pointer-events:none}
+#share #qr{top:14px;transform:translateX(-50%);width:min(28vh,56vw,200px);height:min(28vh,56vw,200px)}
+#pin{position:absolute;left:50%;top:50%;transform:translate(-50%,-100%);display:flex;flex-direction:column;align-items:center;z-index:1;pointer-events:none;animation:pin 1.4s ease-in-out infinite alternate}
+#pin b{background:#000;color:#ffd966;border:2px solid #d4af37;border-radius:10px;padding:8px 14px;white-space:nowrap;font-size:clamp(.8rem,3.6vw,1.1rem);box-shadow:0 6px 18px #0008}
+#pin span{font-size:46px;line-height:1}
+@keyframes pin{to{margin-top:-8px}}
 footer{text-align:center;font-weight:bold;padding:14px;border-top:3px solid var(--gold)}
 #msg{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);background:#111;color:#fff;padding:9px 16px;border-radius:8px;display:none}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
-<div id="share"><div id="map"><iframe title="College location map" loading="lazy" allowfullscreen src="https://maps.google.com/maps?q=32.2960695,72.3431175&z=16&output=embed"></iframe></div><div id="qr" hidden></div><button type="button" id="go">Continue to login</button></div>
+<div id="share"><div id="map"><iframe title="College location map" loading="lazy" allowfullscreen src="https://maps.google.com/maps?q=32.2960695,72.3431175&z=16&output=embed"></iframe></div><div id="pin"><b>Fauji Foundation College Khushab</b><span>📍</span></div><div id="qr" hidden></div><button type="button" id="go">Continue to login</button></div>
 <header><input id="school" placeholder="Enter school name" aria-label="School name"></header>
 <main>
 <section><h2>1. Teachers and subjects</h2>
@@ -2930,6 +2938,7 @@ async function sync(joining=!joined){
 const localSave=save;
 save=()=>{localSave();sync()};
 $('usersec').insertAdjacentHTML('beforeend','<h3>Online database</h3><p id="cstat">Connecting...</p>');
+$('login').style.backgroundImage=`url(${$('login').querySelector('img').src})`;
 async function start(){
   let saved=null;try{saved=JSON.parse(localStorage.getItem(CK))}catch(e){}
   cloud={url:SCHOOL_DB.url,key:SCHOOL_DB.key};
