@@ -2889,11 +2889,13 @@ const titled=(fn,tag)=>()=>{if(!chosen())return say('Select the exam and session
 word=titled(baseWord);excel=titled(baseExcel);
 /* ===== SAME DATA ON EVERY DEVICE (Firebase Realtime Database) ===== */
 const CK=KEY+'-cloud',COLS=['users','papers','scores','grades'];
-let cloud=null,base={},busy=false;
+let cloud=null,base={},busy=false,joined=false;
+/* the school's database: every device that opens this app uses it */
+const SCHOOL_DB={url:'https://gpa-grade-default-rtdb.firebaseio.com',key:'95ad8d0820c4e1a6f7c6b86f5617daa35e23385646976cbd'};
 const stable=v=>JSON.stringify(v,(k,x)=>x&&typeof x==='object'&&!Array.isArray(x)?Object.fromEntries(Object.keys(x).sort().map(n=>[n,x[n]])):x);
 const flat=d=>{const m={school:d.school||''};COLS.forEach(c=>(d[c]||[]).forEach(x=>m[c+'/'+x.id]=x));return m};
 const changed=()=>{const now=flat(D),patch={};for(const k in now)if(stable(now[k])!==base[k])patch[k]=now[k];for(const k in base)if(!(k in now))patch[k]=null;return patch};
-const remember=()=>{try{localStorage.setItem(CK,JSON.stringify({...cloud,base}))}catch(e){}};
+const remember=()=>{try{localStorage.setItem(CK,JSON.stringify({...cloud,base,joined}))}catch(e){}};
 const endpoint=()=>`${cloud.url}/schools/${cloud.key}.json`;
 function status(t){$('cstat').textContent=t}
 async function push(){
@@ -2903,13 +2905,14 @@ async function push(){
   remember();
 }
 /* joining: this device has never synced, so the online copy wins */
-async function sync(joining){
+async function sync(joining=!joined){
   if(!cloud||busy)return false;busy=true;
   try{
     if(!joining)await push();
     const res=await fetch(endpoint(),{cache:'no-store'});if(!res.ok)throw new Error(res.status);
     const data=await res.json();
-    if(!data){base={};await push()}
+    /* nothing real online yet: send this device's data up instead of erasing it */
+    if(!data||!data.users){base={};if(D.users.length)await push()}
     else if(joining||!Object.keys(changed()).length){
       const before=stable(flat(D));
       D.school=data.school||'';COLS.forEach(c=>D[c]=Object.keys(data[c]||{}).sort().map(k=>data[c][k]));
@@ -2920,43 +2923,25 @@ async function sync(joining){
         if(!ME)location.reload();else if(!/INPUT|SELECT/.test(document.activeElement.tagName))render();
       }
     }
-    status('Online: all devices are up to date');return true;
+    joined=!!(data&&data.users)||D.users.length>0;remember();status('Online: all devices are up to date');return true;
   }catch(e){status('Offline: changes are kept here and sent when the internet returns');return false}
   finally{busy=false}
 }
 const localSave=save;
 save=()=>{localSave();sync()};
-$('usersec').insertAdjacentHTML('beforeend',`<h3>Use on all devices</h3><div class="pick"><input id="curl" type="url" placeholder="https://your-project-default-rtdb.firebaseio.com" style="width:min(100%,430px)" aria-label="Database URL"><button type="button" class="ed" id="cgo">Connect</button></div><p id="cstat">Not connected: data stays on this device only.</p>
-<div id="cshare" hidden><p><b>Open this link once on each device</b> (or scan the code). Share it only with your own staff.</p><input id="clink" readonly aria-label="Link for staff"><div id="cqr" style="width:200px;height:200px"></div></div>`);
-function showLink(){
-  if(!cloud)return;
-  $('curl').value=cloud.url;$('curl').readOnly=true;$('cgo').hidden=true;$('cshare').hidden=false;
-  if(!/^https?:/.test(location.protocol)){$('clink').value='Open the app from your GitHub link to get the staff link';return}
-  const link=location.href.split('#')[0]+'#school='+btoa(cloud.url+'|'+cloud.key);
-  $('clink').value=link;const q=qrcode(0,'M');q.addData(link);q.make();$('cqr').innerHTML=q.createSvgTag({cellSize:4,margin:8,scalable:true});
-}
-const goodUrl=u=>/^https:\/\/[a-z0-9.-]+\.(firebaseio\.com|firebasedatabase\.app)$/i.test(u);
-$('cgo').onclick=async()=>{
-  const url=$('curl').value.trim().replace(/\/+$/,'');
-  if(!goodUrl(url))return say('Paste the Firebase database URL');
-  cloud={url,key:[...crypto.getRandomValues(new Uint8Array(24))].map(n=>n.toString(16).padStart(2,'0')).join('')};base={};
-  if(await sync()){showLink();say('Connected')}
-  else{cloud=null;status('Could not connect. Check the URL and the database rules.')}
-};
-$('login').style.backgroundImage=`url(${$('login').querySelector('img').src})`;
+$('usersec').insertAdjacentHTML('beforeend','<h3>Online database</h3><p id="cstat">Connecting...</p>');
 async function start(){
-  let saved=null,given=null;
-  try{saved=JSON.parse(localStorage.getItem(CK))}catch(e){}
-  try{const m=location.hash.match(/^#school=(.+)$/);if(m){const [url,key]=atob(m[1]).split('|');if(goodUrl(url)&&key)given={url,key}}}catch(e){}
-  const joining=given&&(!saved||saved.key!==given.key);
-  if(joining){cloud=given;base={}}else if(saved){cloud={url:saved.url,key:saved.key};base=saved.base||{}}
+  let saved=null;try{saved=JSON.parse(localStorage.getItem(CK))}catch(e){}
+  cloud={url:SCHOOL_DB.url,key:SCHOOL_DB.key};
+  joined=!!saved&&!!saved.joined&&saved.url===cloud.url&&saved.key===cloud.key;
+  base=joined?saved.base||{}:{};
   showLogin();
   if(!cloud)return;
   $('lgb').disabled=true;$('lgt').textContent='Connecting...';
-  const ok=await sync(joining);
-  showLogin();showLink();
-  if(!ok&&first()){$('lgt').textContent='No internet: connect and reload';return}
-  if(ok&&joining)remember();
+  const ok=await sync();
+  showLogin();
+  if(!ok&&first()){$('lgt').textContent='Database not reachable: check internet and Firebase rules, then reload';return}
+  if(ok&&joined)remember();
   $('lgb').disabled=false;
   setInterval(()=>sync(),15000);
 }
