@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>School GPA Calculator</title>
+<title>School Result System</title>
 <style>
 :root{--deep:#2b2768;--gold:#ffc93c;--pink:#d94876;--teal:#158f86;--bg:#f4f4fb}
 *{box-sizing:border-box}
@@ -77,7 +77,7 @@ body:not(.adm) main .dl{display:none}
 #share #map iframe{pointer-events:none}
 #share #qr{top:14px;transform:translateX(-50%);width:min(28vh,56vw,200px);height:min(28vh,56vw,200px)}
 #pin{position:absolute;left:50%;top:50%;transform:translate(-50%,-100%);display:flex;flex-direction:column;align-items:center;z-index:1;pointer-events:none;animation:pin 1.4s ease-in-out infinite alternate}
-#pin b{background:#000;color:#ffd966;border:2px solid #d4af37;border-radius:10px;padding:8px 14px;white-space:nowrap;font-size:clamp(.8rem,3.6vw,1.1rem);box-shadow:0 6px 18px #0008}
+#pin b{text-align:center;background:#000;color:#ffd966;border:2px solid #d4af37;border-radius:10px;padding:8px 14px;white-space:nowrap;font-size:clamp(.8rem,3.6vw,1.1rem);box-shadow:0 6px 18px #0008}
 #pin span{font-size:46px;line-height:1}
 @keyframes pin{to{margin-top:-8px}}
 /* login box sits over "Online Exam Portal" ... "Accessible Anywhere" in the picture */
@@ -91,13 +91,31 @@ html:has(#login:not([hidden])),html:has(#share:not([hidden])){overflow:hidden}
 @media (orientation:landscape){#login{inset:0!important;width:100%!important;height:100dvh!important;padding:0!important;overflow:hidden!important;background-size:100% 100%!important}}
 /* login box sits on the laptop screen drawn in the picture */
 @media (orientation:landscape){#login form{left:22.3%!important;top:51.3%!important;width:26.4%!important;height:32.4%;min-width:0!important;min-height:0!important;box-sizing:border-box;border-radius:8px;overflow:auto;gap:.6vh!important}}
+[data-v]{display:none!important}
+#qrs{position:absolute;top:10px;left:0;right:0;display:flex;gap:4vw;justify-content:center;z-index:2}
+#qrs figure{margin:0;text-align:center}#qrs figcaption{background:#000;color:#ffd966;border-radius:8px;padding:4px 8px;margin-top:6px;font-weight:700;font-size:.85rem}
+#share #qr,#sqr{position:static!important;transform:none!important;width:min(25vh,40vw,180px)!important;height:min(25vh,40vw,180px)!important;background:#fff;border:4px solid #d4af37;border-radius:12px}
+#stu{position:fixed;inset:0;z-index:45;overflow:auto;background:#000;color:#f5d97a;padding:16px}
+#stu[hidden]{display:none}#stu>div,#stu form{max-width:900px;margin:auto}#stu table{color:#1e1c3a}#stu h3{color:#ffd966}#stuout{overflow-x:auto}
+#applink{position:absolute;left:50%;bottom:92px;transform:translateX(-50%);width:min(92%,460px);padding:10px;border:3px solid #d4af37;border-radius:10px;z-index:2}
+#applink[hidden]{display:none}
+#sland{position:fixed;inset:0;z-index:46;background:#000 center/100% 100% no-repeat}
+#sland[hidden]{display:none}
+#view{position:absolute;left:50%;bottom:19%;transform:translateX(-50%);white-space:nowrap;font:700 1.3rem Georgia,serif;color:#000;background:linear-gradient(90deg,#a67c00,#ffdf6b,#a67c00);border:3px solid #000;border-radius:40px;padding:14px 36px;box-shadow:0 0 24px #000c}
+#view:hover{transform:translateX(-50%) scale(1.06)}
+#stf{display:flex;flex-direction:column;align-items:stretch;gap:12px;max-width:480px!important;border:2px solid #d4af37;border-radius:16px;padding:22px;background:linear-gradient(160deg,#1a1a1a,#000);box-shadow:0 0 28px #d4af3766}
+#stf h2{color:#ffd966;font:700 1.6rem Georgia,serif;text-align:center;margin:0}#stf p{text-align:center;margin:0;border-bottom:1px solid #d4af37;padding-bottom:8px}
+#stu input,#stu select{background:#111;color:#ffe9a8;border:1px solid #b8942f}
+#stu .wrong{border:2px solid #ff5252}#sterr{color:#ff8080;font-weight:700;text-align:center}
+#stf button{background:linear-gradient(90deg,#a67c00,#ffdf6b,#a67c00);color:#000;font-weight:700}
+#stuout th{background:#000;color:#ffd966;border-color:#d4af37}
 footer{text-align:center;font-weight:bold;padding:14px;border-top:3px solid var(--gold)}
 #msg{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);background:#111;color:#fff;padding:9px 16px;border-radius:8px;display:none}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
-<div id="share"><div id="map"><iframe title="College location map" loading="lazy" allowfullscreen src="https://maps.google.com/maps?q=32.2960695,72.3431175&z=16&output=embed"></iframe></div><div id="pin"><b>Fauji Foundation College Khushab</b><span>📍</span></div><div id="qr" hidden></div><button type="button" id="go">Continue to login</button></div>
+<div id="share"><div id="map"><iframe title="College location map" loading="lazy" allowfullscreen src="https://maps.google.com/maps?q=32.2960695,72.3431175&z=16&output=embed"></iframe></div><div id="pin"><b>Fauji Foundation College Khushab</b><span>📍</span></div><div id="qrs"><figure><div id="qr"></div><figcaption>Staff</figcaption></figure><figure><div id="sqr"></div><figcaption><a id="slink" href="#student" style="all:unset;cursor:pointer">Student result</a></figcaption></figure></div><input id="applink" type="url" hidden placeholder="Paste your GitHub link here to create both QR codes" aria-label="App web link"><button type="button" id="go">Continue to login</button></div>
 <header><input id="school" placeholder="Enter school name" aria-label="School name"></header>
 <main>
 <section><h2>1. Teachers and subjects</h2>
@@ -114,14 +132,17 @@ footer{text-align:center;font-weight:bold;padding:14px;border-top:3px solid var(
 <form id="sf">
   <label>Class and subject<select id="paper" required></select></label>
   <label>Session<input id="csec" list="csecs" required value="2026" pattern="20[0-9]{2}(-[0-9]{2})?" title="A year like 2026 or 2026-27" placeholder="2026"></label><datalist id="csecs"></datalist>
-  <label>Exam name<input id="exam" list="exams" required placeholder="First Term"></label><datalist id="exams"></datalist>
+  <label>Exam name<input id="exam" required></label><datalist id="exams"></datalist>
+  <label>Date<input id="mdate" type="date" required></label>
+  <label>Total marks<input id="mtot" type="number" min="1" required></label>
   <label>Student name (optional)<input id="student" list="names"></label>
   <label>Marks obtained<input id="marks" type="number" min="0" step="any" required></label>
+  <label><input id="absent" type="checkbox" style="width:auto"> Absent</label>
   <button id="sb">Add marks</button>
 </form><datalist id="names"></datalist><div class="scroll" id="scores"></div></section>
 
 <section><h2>3. Grade settings</h2>
-<p>Edit a grade, percentage or GPA directly in the table; changes are saved automatically. To add a new grade, fill in the last row and press Add.</p><div class="scroll" id="grades"></div></section>
+<p>Edit a grade or percentage directly in the table; changes are saved automatically. To add a new grade, fill in the last row and press Add.</p><div class="scroll" id="grades"></div></section>
 
 <section><h2>4. Reports</h2>
 <div class="bar">
@@ -2433,7 +2454,7 @@ var qrcode = function() {
 
 </script>
 <script>
-const $=id=>document.getElementById(id),KEY='gpa-calc';
+const $=id=>document.getElementById(id),KEY='ffc-result';
 const LEVELS={'Junior (PG-3)':['PG','Nursery','Prep','1','2','3'],'Middle (4-7)':['4','5','6','7'],'Senior (8-12)':['8','9','10','11','12']};
 const ORDER=Object.values(LEVELS).flat();
 let ME=null,pick=null,fexam='',fsec='';
@@ -2465,7 +2486,7 @@ const tr=(cells,c='',id='')=>`<tr class="${c}${id&&id===fresh?' new':''}">${cell
 const btns=(k,id)=>`<button class="sm ed" data-e="${k}" data-id="${id}">Edit</button><button class="sm dl" data-d="${k}" data-id="${id}">Delete</button>`;
 const classes=()=>{const used=[...new Set(D.papers.map(p=>p.cls))];return [...ORDER.filter(c=>used.includes(c)),...used.filter(c=>!ORDER.includes(c)).sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}))]};
 const gradeOf=(s)=>grade(pct(s.marks,tot(s)));
-const isFail=g=>g.g.toUpperCase()==='F'||g.gp===0;
+const isFail=g=>g.g.toUpperCase()==='F'||g.min===0;
 const bad=x=>`<b class="bad">${x}</b>`;
 
 /* complete result of every student in one class */
@@ -2478,7 +2499,7 @@ function results(c,act){
   const list=uniq(of(ps).map(who)).map(key=>{
     const cut=key.lastIndexOf('|'),name=key.slice(0,cut),cs=key.slice(cut+1);
     let got=0,max=0,gp=0,k=0,fail=false,short=false;
-    const cells=ps.map(p=>{const s=D.scores.find(x=>x.p===p.id&&same(who(x),key));if(!s)return '-';const g=gradeOf(s),text=`${s.marks}`,ed=act?` <button class="sm ed" data-e="s" data-id="${s.id}">Edit</button>`:'';got+=s.marks;max+=tot(s);if(s.short)short=true;gp+=g.gp;k++;if(isFail(g)){fail=true;return bad(text)+ed}return text+ed});
+    const cells=ps.map(p=>{const s=D.scores.find(x=>x.p===p.id&&same(who(x),key));if(!s)return '-';const g=gradeOf(s),text=`${s.marks}`,ed=act?` <button class="sm ed" data-e="s" data-id="${s.id}">Edit</button>`:'';got+=s.marks;max+=tot(s);if(s.short)short=true;if(s.absent){fail=true;return bad('Absent')}gp+=g.gp;k++;if(isFail(g)){fail=true;return bad(text)+ed}return text+ed});
     return {name,cs,label:esc(name)+(fsec!=='all'?'':' ('+esc(cs)+')'),cells,got,max,pc:pct(got,max),gpa:(gp/k).toFixed(2),remark:fail?'Fail':k<ps.length||short?'Incomplete':'Pass'};
   }).sort((a,b)=>(a.remark!=='Pass')-(b.remark!=='Pass')||b.pc-a.pc);
   return {ps,list};
@@ -2528,22 +2549,31 @@ function render(){
   $('paper').innerHTML='<option value="">Select</option>'+D.papers.map(p=>`<option value="${p.id}">Class ${p.cls}: ${esc(p.subject)} (${esc(p.teacher)}) / ${p.total}</option>`).join('');
   $('paper').value=paper(keep)?keep:'';
   $('names').innerHTML=uniq(D.scores.map(s=>s.name)).map(n=>`<option value="${esc(n)}">`).join('');
-  $('scores').innerHTML=table(['Student','Class','Session','Exam','Subject','Marks','GPA','Action'],D.scores.map(s=>{const p=paper(s.p),g=grade(pct(s.marks,p.total));return tr([esc(s.name),p.cls,esc(s.sec),esc(s.exam),esc(p.subject),`${s.marks}/${p.total}`,g.gp.toFixed(2),btns('s',s.id)],'',s.id)}));
+  drawScores();
   drawGrades();
   $('report').innerHTML=`<div class="in">${report(view,true)}</div>`;
 }
+const dayOf=d=>d?new Date(d+'T00:00').toLocaleDateString('en-US',{weekday:'long'}):'-';
+const got=s=>s.absent?bad('Absent'):s.marks;
+function drawScores(){
+  const groups=new Map();
+  D.scores.forEach(x=>{const k=[x.p,x.exam,x.date,x.sec].join('|');(groups.get(k)||groups.set(k,[]).get(k)).push(x)});
+  $('scores').innerHTML=[...groups.values()].map(l=>{const x=l[0],p=paper(x.p);
+    return `<h3>Exam: ${esc(x.exam)} | Date: ${x.date||'-'} | Day: ${dayOf(x.date)}<br>Class: ${esc(p.cls)} | Subject: ${esc(p.subject)} | Teacher: ${esc(p.teacher)} | Session: ${esc(x.sec)}</h3>`
+      +table(['Student Name','Total marks','Obtain marks','Action'],l.map(s=>tr([esc(s.name),tot(s),got(s),btns('s',s.id)],'',s.id)))}).join('')||'<p>No records yet.</p>';
+}
 function drawGrades(){
   const box=(k,v,label,type)=>`<input data-k="${k}" type="${type}" ${type==='number'?'step="any" min="0"':''} value="${esc(v)}" aria-label="${label}">`;
-  const rows=[...D.grades].sort((a,b)=>b.min-a.min).map(g=>`<tr data-g="${g.id}"${g.id===fresh?' class="new"':''}><td>${box('g',g.g,'Grade','text')}</td><td>${box('min',g.min,'Minimum %','number')}</td><td>${box('gp',g.gp,'GPA','number')}</td><td><button class="sm ed" data-gedit="${g.id}">Edit</button><button class="sm dl" data-gdel="${g.id}">Delete</button></td></tr>`);
-  rows.push('<tr data-g="" class="sum"><td><input data-k="g" placeholder="New grade, e.g. B+" aria-label="New grade"></td><td><input data-k="min" type="number" min="0" max="100" step="any" placeholder="%" aria-label="New percentage"></td><td><input data-k="gp" type="number" min="0" max="10" step="any" placeholder="GPA" aria-label="New GPA"></td><td><button class="sm ed" data-gadd="1">+ Add</button></td></tr>');
-  $('grades').innerHTML=table(['Grade','Minimum %','GPA','Action'],rows);
+  const rows=[...D.grades].sort((a,b)=>b.min-a.min).map(g=>`<tr data-g="${g.id}"${g.id===fresh?' class="new"':''}><td>${box('g',g.g,'Grade','text')}</td><td>${box('min',g.min,'Minimum %','number')}</td><td><button class="sm ed" data-gedit="${g.id}">Edit</button><button class="sm dl" data-gdel="${g.id}">Delete</button></td></tr>`);
+  rows.push('<tr data-g="" class="sum"><td><input data-k="g" placeholder="New grade, e.g. B+" aria-label="New grade"></td><td><input data-k="min" type="number" min="0" max="100" step="any" placeholder="%" aria-label="New percentage"></td><td><button class="sm ed" data-gadd="1">+ Add</button></td></tr>');
+  $('grades').innerHTML=table(['Grade','Minimum %','Action'],rows);
 }
 /* validate and save a grade row */
 function saveGrade(row){
   const v=k=>row.querySelector(`[data-k="${k}"]`).value.trim(),id=row.dataset.g;
-  if(!v('g')||v('min')===''||v('gp')===''){say('Enter the grade, percentage and GPA');return false}
-  const g={id:id||uid(),g:v('g'),min:+v('min'),gp:+v('gp')};
-  if(g.min<0||g.min>100||g.gp<0){say('Percentage must be between 0 and 100');return false}
+  if(!v('g')||v('min')===''){say('Enter the grade and percentage');return false}
+  const g={id:id||uid(),g:v('g'),min:+v('min'),gp:0};
+  if(g.min<0||g.min>100){say('Percentage must be between 0 and 100');return false}
   if(D.grades.some(x=>x.id!==g.id&&(x.min===g.min||same(x.g,g.g)))){say('This grade or percentage already exists');return false}
   const i=D.grades.findIndex(x=>x.id===g.id);
   if(i<0)D.grades.push(g);else D.grades[i]=g;
@@ -2564,21 +2594,23 @@ $('pf').onsubmit=e=>{
   const p={id:edit.p||uid(),level:$('level').value,cls:$('cls').value,teacher:$('teacher').value.trim(),subject:$('subject').value.trim(),total:+$('total').value};
   if(!p.teacher||!p.subject)return say('Enter the teacher and subject');
   if(D.papers.some(x=>x.id!==p.id&&x.cls===p.cls&&same(x.subject,p.subject)))return say('This class already has this subject');
-  if(D.scores.some(s=>s.p===p.id&&s.marks>p.total))return say('Some students have marks higher than this total');
+  
   done('p',p,D.papers);$('subject').value='';
 };
 $('sf').onsubmit=e=>{
   e.preventDefault();
   const p=paper($('paper').value);if(!p)return say('Select a subject');
   const id=edit.s||uid(),marks=+$('marks').value;
-  if($('marks').value===''||marks<0||marks>p.total)return say('Marks must be between 0 and '+p.total);
+  const total=+$('mtot').value,absent=$('absent').checked,date=$('mdate').value;
+  if(!total||!date)return say('Enter the date and total marks');
+  if(!absent&&($('marks').value===''||marks<0||marks>total))return say('Marks must be between 0 and '+total);
   let name=$('student').value.trim();
   const sec=spelled('sec',$('csec').value.trim()),exam=spelled('exam',$('exam').value.trim());
   if(!sec||!exam)return say('Enter the session and exam name');
   const here=s=>s.p===p.id&&s.sec===sec&&s.exam===exam;
   if(!name){let n=1;while(D.scores.some(s=>here(s)&&same(s.name,'Student '+n)))n++;name='Student '+n}
   if(D.scores.some(s=>s.id!==id&&here(s)&&same(s.name,name)))return say('Marks for this student already exist');
-  done('s',{id,p:p.id,name,marks,sec,exam},D.scores);$('student').value=$('marks').value='';$('student').focus();
+  done('s',{id,p:p.id,name,marks:absent?0:marks,sec,exam,tot:total,date,absent},D.scores);$('absent').checked=false;$('marks').disabled=false;$('student').value=$('marks').value='';$('student').focus();
 };
 document.addEventListener('click',e=>{
   const d=e.target.dataset;
@@ -2598,7 +2630,7 @@ document.addEventListener('click',e=>{
   if(d.e){
     const k=d.e;edit[k]=d.id;$(LABEL[k][0]).textContent='Save changes';
     if(k==='p'){const p=paper(d.id);$('level').value=sectionOf(p.cls);fillClass();$('cls').value=p.cls;$('teacher').value=p.teacher;$('subject').value=p.subject;$('total').value=p.total}
-    if(k==='s'){const s=D.scores.find(x=>x.id===d.id);$('paper').value=s.p;$('csec').value=s.sec;$('exam').value=s.exam;$('student').value=s.name;$('marks').value=s.marks}
+    if(k==='s'){const s=D.scores.find(x=>x.id===d.id);$('paper').value=s.p;$('mtot').value=tot(s);$('mdate').value=s.date||'';$('absent').checked=!!s.absent;$('marks').disabled=!!s.absent;$('csec').value=s.sec;$('exam').value=s.exam;$('student').value=s.name;$('marks').value=s.marks}
     $(k+'f').scrollIntoView({behavior:'smooth',block:'center'});
   }
   if(d.d&&confirm('Delete this record?')){
@@ -2608,8 +2640,8 @@ document.addEventListener('click',e=>{
   }
 });
 $('school').oninput=e=>{D.school=e.target.value;save()};
-let REPORTS=[['teacher','Teacher-wise GPA'],['result','Student result']];
-const allowedReports=()=>ME&&ME.role==='teacher'?REPORTS.slice(0,1):REPORTS;
+let REPORTS=[['result','Student result']];
+const allowedReports=()=>REPORTS;
 function save_file(content,type,name){
   const a=document.createElement('a');
   a.href=URL.createObjectURL(new Blob(['\ufeff',content],{type}));a.download=name;a.click();
@@ -2657,10 +2689,22 @@ function excel(){
 }
 $('word').onclick=()=>D.scores.length?save_file(word(),'application/msword','gpa-result.doc'):say('Please add marks first');
 $('excel').onclick=()=>D.scores.length?save_file(excel(),'application/vnd.ms-excel','gpa-result.xls'):say('Please add marks first');
-/* QR of this app's web link, shown on top of the map */
-if(/^https?:/.test(location.protocol)){const q=qrcode(0,'M');q.addData(location.href.split('#')[0]+'#app');q.make();$('qr').innerHTML=q.createSvgTag({cellSize:4,margin:8,scalable:true});$('qr').hidden=false}
+/* both QR codes: staff opens the app, students open the result search */
+const LK=KEY+'-link';
+function drawCodes(){
+  const web=/^https?:/.test(location.protocol);
+  let link=web?location.href:'';
+  if(!web){$('applink').hidden=false;try{link=localStorage.getItem(LK)||''}catch(e){}link=$('applink').value.trim()||link;$('applink').value=link}
+  link=link.split('#')[0];
+  [['qr','#app'],['sqr','#student']].forEach(([id,tag])=>{
+    if(!/^https?:\/\/\S+$/.test(link)){$(id).innerHTML='<p style="color:#000;font:600 14px sans-serif;text-align:center">Link needed</p>';return}
+    const q=qrcode(0,'M');q.addData(link+tag);q.make();$(id).innerHTML=q.createSvgTag({cellSize:4,margin:8,scalable:true});
+  });
+}
+$('applink').oninput=()=>{try{localStorage.setItem(LK,$('applink').value.trim())}catch(e){}drawCodes()};
+drawCodes();
 /* a phone that scanned the code goes straight to the app */
-$('share').hidden=location.hash==='#app';
+$('share').hidden=['#app','#student'].includes(location.hash);
 $('showqr').onclick=()=>{$('share').hidden=false};
 /* second click confirms; works even where browser pop-ups are blocked */
 function sure(b){
@@ -2693,10 +2737,10 @@ document.body.insertAdjacentHTML('beforeend','<div id="login"><form id="lg"><h2 
 document.querySelector('header').insertAdjacentHTML('beforeend','<div id="who"><span></span> <button type="button" id="out">Log out</button></div>');
 document.querySelector('main').insertAdjacentHTML('beforeend',`<section id="usersec"><h2>5. Logins (who can see what)</h2><form id="uf">
 <label>Name<input id="un" required></label><label>PIN<input id="up" minlength="4" required></label>
-<label>Role<select id="ur"><option value="teacher">Subject teacher</option><option value="incharge">Class incharge</option><option value="head">Section head</option><option value="principal">Principal</option></select></label>
-<label id="usl"><span id="usq"></span><select id="us"></select></label>
+<label>Role<select id="ur"><option value="teacher">Subject teacher</option><option value="incharge">Class incharge</option><option value="principal">Principal</option></select></label>
+<label id="usl"><span id="usq"></span><input id="us" list="ncl" placeholder="Type the class, e.g. 9 or 9-A"></label>
 <div id="usubs" style="grid-column:1/-1"><b>Which subjects does this teacher teach? (select one or more)</b><div id="ulist" class="pick"></div>
-<b>Add a new subject</b><div class="pick"><input id="nc" list="ncl" placeholder="Class, e.g. 5 or 9-A" aria-label="Class"><datalist id="ncl"></datalist><input id="ns" placeholder="Subject name" aria-label="Subject name"><input id="nt" type="number" min="1" value="100" aria-label="Total marks"><button type="button" class="ed" id="nadd">+ Add subject</button></div></div><button id="ub">Add login</button></form><div class="scroll" id="users"></div></section>`);
+<b>Add a new subject</b><div class="pick"><input id="nc" list="ncl" placeholder="Class, e.g. 5 or 9-A" aria-label="Class"><datalist id="ncl"></datalist><input id="ns" placeholder="Subject name" aria-label="Subject name"><input id="nt" type="hidden" value="100"><button type="button" class="ed" id="nadd">+ Add subject</button></div></div><button id="ub">Add login</button></form><div class="scroll" id="users"></div></section>`);
 let editU=null;
 let pending=[];
 const subjectsOf=n=>D.papers.filter(p=>same(p.teacher,n));
@@ -2710,11 +2754,11 @@ function scopeList(){
   const r=$('ur').value;$('usl').hidden=r==='teacher'||r==='principal';$('usubs').hidden=r==='principal';
   $('usubs').querySelector('b').textContent=r!=='teacher'?'Their own subjects, in any class (optional)':'Which subjects does this teacher teach? (select one or more)';
   $('usq').textContent=r==='head'?'Which section?':'Which class?';
-  $('us').innerHTML=(r==='head'?Object.keys(LEVELS):uniq([...ORDER,...D.papers.map(p=>p.cls)])).map(x=>`<option>${esc(x)}</option>`).join('');
+  $('us').value='';
   pending=[];$('ulist').innerHTML='';lockClass();
 }
 /* the chosen class is preselected; other classes can be picked too */
-function lockClass(){if($('ur').value==='incharge')$('nc').value=$('us').value}
+function lockClass(){}   /* an empty class box means the incharge's own class */
 $('us').onchange=()=>{
   if($('ur').value!=='incharge')return;
   const on=ticked();   /* keep the subjects already added */
@@ -2726,10 +2770,10 @@ function typedClass(v){
   v=v.trim().replace(/^class\s*/i,'').replace(/^(\d+)(st|nd|rd|th)\b/i,'$1');
   return [...ORDER,...D.papers.concat(pending).map(p=>p.cls)].find(c=>same(c,v))||v;
 }
-function addClassOption(c){if(![...$('us').options].some(o=>o.value===c))$('us').add(new Option(c,c))}
+function addClassOption(c){if($('ur').value==='incharge'&&!$('us').value){$('us').value=c}}
 $('nadd').onclick=()=>{
-  const p={id:uid(),cls:typedClass($('nc').value),subject:$('ns').value.trim(),total:+$('nt').value};
-  if(!p.cls||!p.subject||p.total<1)return say('Enter the class, subject name and total marks');
+  const p={id:uid(),cls:typedClass($('nc').value||($('ur').value==='incharge'?$('us').value:'')),subject:$('ns').value.trim(),total:+$('nt').value};
+  if(!p.cls||!p.subject||p.total<1)return say('Enter the class and subject name');
   const had=D.papers.concat(pending).find(x=>x.cls===p.cls&&same(x.subject,p.subject));
   if(had){drawSubjects([...new Set(ticked().concat(had.id))]);$('ns').value='';return}
   const on=ticked().concat(p.id);pending.push(p);if($('ur').value!=='head')addClassOption(p.cls);drawSubjects(on);$('ns').value='';
@@ -2745,7 +2789,7 @@ function consolidate(list){
     const group=x.p+'|'+x.sec,key=group+'|'+x.name.toLowerCase();
     if(!exams.has(group))exams.set(group,new Set());exams.get(group).add(x.exam);
     const m=map.get(key)||{id:x.id,p:x.p,name:x.name,sec:x.sec,group,marks:0,tot:0,n:0};
-    m.marks=+(m.marks+x.marks).toFixed(2);m.tot+=paper(x.p).total;m.n++;map.set(key,m);
+    m.marks=+(m.marks+x.marks).toFixed(2);m.tot+=tot(x);m.n++;m.absent=(m.n===1||m.absent)&&!!x.absent;map.set(key,m);
   });
   return [...map.values()].map(m=>({...m,short:m.n<exams.get(m.group).size}));
 }
@@ -2796,10 +2840,8 @@ render=function(){
   drawFilters();
   if(!chosen()){$('report').innerHTML='<p>Please select the exam and session first.</p>';return}
   filtered(()=>{
-    if(ME.role==='teacher')$('report').innerHTML=myGPA();
-    else if(ME.role==='principal'){if(pick)$('report').innerHTML=scoped(()=>'<h2>Student-wise result</h2>'+report('result')+'<h2>Teacher-wise result</h2>'+report('teacher'))}
-    else if(view==='mine')$('report').innerHTML=myGPA();
-    else $('report').innerHTML=scoped(()=>report(view));
+    if(ME.role==='principal'){if(pick)$('report').innerHTML=scoped(()=>report('result'))}
+    else if(ME.role==='incharge')$('report').innerHTML=scoped(()=>report('result'));
   });
 };
 /* who sees which section */
@@ -2816,7 +2858,7 @@ function access(){
   sec[0].hidden=true;
   sec[1].hidden=role==='admin'||role==='principal';
   sec[2].hidden=role==='admin'||role==='principal';
-  sec[3].hidden=role==='admin';
+  sec[3].hidden=role==='admin'||role==='teacher';
   $('usersec').hidden=role!=='admin';
   sec[0].querySelector('h2').textContent='My subjects';
   $('teacher').parentElement.hidden=role==='incharge';
@@ -2827,7 +2869,7 @@ function access(){
   document.querySelector('[data-v="mine"]').hidden=!(role==='incharge'||role==='head');
   document.body.classList.toggle('adm',role==='admin');
   $('school').readOnly=role!=='admin';
-  view=role==='incharge'?'result':'teacher';document.querySelectorAll('[data-v]').forEach(b=>b.classList.toggle('on',b.dataset.v===view));
+  view='result';document.querySelectorAll('[data-v]').forEach(b=>b.classList.toggle('on',b.dataset.v===view));
   document.querySelector('#who span').textContent=`${ME.name} - ${ROLE[role]}${ME.scope?' ('+ME.scope+')':''}`;
   const boss=role==='principal';
   fexam='';fsec='';
@@ -2838,10 +2880,11 @@ function access(){
     $('pclass').innerHTML='<option value="">Which class do you want to check?</option>'+classes().map(c=>`<option value="${c}">Class ${c}</option>`).join('');
     $('psec').innerHTML='<option value="">Or choose a school section</option>'+Object.keys(LEVELS).map(k=>`<option>${k}</option>`).join('');
   }
+  [...document.querySelectorAll('main>section')].filter(x=>!x.hidden).forEach((x,i)=>{const h=x.querySelector('h2');h.textContent=`${i+1}. ${h.textContent.replace(/^\d+\.\s*/,'')}`});
   render();
 }
 /* principal: class / section picker and name search */
-$('report').parentElement.insertAdjacentHTML('beforebegin','<div class="bar pick" id="pbar" hidden><select id="pclass" aria-label="Class"></select><select id="psec" aria-label="Section"></select><input id="pname" list="people" placeholder="Student or teacher name" aria-label="Name" autocomplete="off"><datalist id="people"></datalist><button type="button" class="ed" id="pfind">Search</button></div>');
+$('report').parentElement.insertAdjacentHTML('beforebegin','<div class="bar pick" id="pbar" hidden><select id="pclass" aria-label="Class"></select><select id="psec" aria-label="Section"></select><input id="pname" list="people" placeholder="Student name" aria-label="Name" autocomplete="off"><datalist id="people"></datalist><button type="button" class="ed" id="pfind">Search</button></div>');
 function choose(type,value){pick=value?{type,value}:null;$('pname').value='';$(type==='class'?'psec':'pclass').value='';render()}
 $('pclass').onchange=e=>choose('class',e.target.value);
 $('psec').onchange=e=>choose('section',e.target.value);
@@ -2859,9 +2902,8 @@ function findPeople(){
     const rows=list.filter(x=>isStudent(x.name)).map(x=>tr([x.label,...x.cells,x.max,x.got,x.pc.toFixed(1)+'%',esc(grade(x.pc).g),x.remark==='Pass'?ordinal(ranks.indexOf(x.pc.toFixed(4))+1):'-',x.remark]));
     if(rows.length)out+=`<h3>Student result - Class ${c}</h3>`+table(['Student Name',...ps.map(subHead),'Total marks','Obtained marks','Percentage','Grade','Position','Remarks'],rows);
   });
-  const found=!!out;
-  teachers.filter(t=>exactT?t.toLowerCase()===q:!exactS&&!found&&t.toLowerCase().includes(q)).forEach(t=>out+=`<h3>Teacher: ${esc(t)}</h3>`+myGPA(t));
-  $('report').innerHTML=out||'<p>No student or teacher found with this name.</p>';
+  
+  $('report').innerHTML=out||'<p>No student found with this name.</p>';
 }
 $('pfind').onclick=search;
 $('pname').onkeydown=e=>{if(e.key==='Enter')search()};
@@ -2876,13 +2918,14 @@ $('lg').onsubmit=e=>{
   if(first()){D.users.push({id:uid(),name,pin,role:'admin'});save()}
   const u=D.users.find(x=>same(x.name,name)&&x.pin===pin);
   if(!u)return say('Wrong name or PIN');
+  if(u.role==='head')return say('The section head login has been removed');
   ME=u;$('login').hidden=true;access();
 };
 $('out').onclick=()=>location.reload();
 $('uf').onsubmit=e=>{
   e.preventDefault();
   const u={id:editU||uid(),name:$('un').value.trim(),pin:$('up').value,role:$('ur').value};
-  if(u.role==='incharge'||u.role==='head')u.scope=$('us').value;
+  if(u.role==='incharge'){u.scope=typedClass($('us').value);if(!u.scope)return say('Type the class')}
   if(!u.name)return say('Enter a name');
   const on=ticked();
   if(u.role==='teacher'&&!on.length)return say('Select or add at least one subject');
@@ -2950,20 +2993,84 @@ const localSave=save;
 save=()=>{localSave();sync()};
 $('usersec').insertAdjacentHTML('beforeend','<h3>Online database</h3><p id="cstat">Connecting...</p>');
 $('login').style.backgroundImage=`url(${$('login').querySelector('img').src})`;
+
+/* ===== STUDENT RESULT SEARCH ===== */
+document.body.insertAdjacentHTML('beforeend',`<div id="stu" hidden><form id="stf" novalidate><h2>Fauji Foundation College Khushab</h2><p>Student Result</p>
+<label>Your name<input id="stn" required autocomplete="off"></label><label>Class<select id="stc" required></select></label>
+<label>Session<select id="sts" required></select></label><label>Exam type<select id="ste" required></select></label><label>Subject<select id="stj"></select></label><div id="sterr" role="alert"></div><button>Show result</button></form><div id="stuout"></div></div>`);
+const opts=(a,first)=>(first?`<option value="">${first}</option>`:'')+a.map(v=>`<option>${esc(v)}</option>`).join('');
+function studentLists(){
+  const keep=['stc','sts','stj','ste'].map(i=>$(i).value);
+  $('ste').innerHTML=opts(uniq(D.scores.map(x=>x.exam)),'Select exam')+'<option value="*">All exams</option>';
+  $('stc').innerHTML=opts(classes(),'Select class');$('sts').innerHTML=opts(uniq(D.scores.map(x=>x.sec)).sort(),'Select session');
+  $('stj').innerHTML=opts(uniq(D.papers.filter(p=>!$('stc').dataset.c||p.cls===$('stc').dataset.c).map(p=>p.subject)),'All subjects');
+  ['stc','sts','stj','ste'].forEach((i,n)=>{if([...$(i).options].some(o=>o.value===keep[n]))$(i).value=keep[n]});
+}
+$('stc').onchange=()=>{$('stc').dataset.c=$('stc').value;studentLists()};
+document.body.insertAdjacentHTML('beforeend','<div id="sland" hidden><button type="button" id="view">View result</button></div>');
+function openStudent(){
+  $('share').hidden=true;$('login').hidden=true;
+  if($('stu').hidden){$('sland').style.backgroundImage=`url(${$('login').querySelector('img').src})`;$('sland').hidden=false}
+  studentLists();
+}
+$('view').onclick=()=>{$('sland').hidden=true;$('stu').hidden=false;studentLists()};
+$('slink').onclick=e=>{e.preventDefault();openStudent()};
+function stError(message,field){
+  $('sterr').textContent=message;$('stuout').innerHTML='';
+  ['stn','stc','sts','stj','ste'].forEach(i=>$(i).classList.toggle('wrong',i===field));
+  if(field)$(field).focus();
+}
+['stn','stc','sts','stj','ste'].forEach(i=>$(i).addEventListener('input',()=>{$('sterr').textContent='';$(i).classList.remove('wrong')}));
+$('stf').onsubmit=async e=>{
+  e.preventDefault();stError('');
+  const name=$('stn').value.trim().replace(/\s+/g,' '),cls=$('stc').value,sess=$('sts').value,sub=$('stj').value,exam=$('ste').value;
+  if(!name)return stError('Please enter your name.','stn');
+  if(!/^[\p{L}\p{M} .'-]+( \d+)?$/u.test(name))return stError('Name is not valid. Use letters only.','stn');
+  if(!cls)return stError('Please select your class.','stc');
+  if(!sess)return stError('Please select the session.','sts');
+  if(!exam)return stError('Please select the exam type.','ste');
+  const online=await sync();
+  if(!D.scores.length)return stError(online===false&&cloud?'Cannot connect. Check your internet and try again.':'No results have been added yet.');
+  const named=D.scores.filter(x=>paper(x.p)&&same(x.name.trim().replace(/\s+/g,' '),name));
+  if(!named.length)return stError('No student found with this name. Write your full name as in school record.','stn');
+  const inClass=named.filter(x=>paper(x.p).cls===cls);
+  if(!inClass.length)return stError('Wrong class: there is no result for this name in class '+cls+'.','stc');
+  const inSession=inClass.filter(x=>x.sec===sess);
+  if(!inSession.length)return stError('Wrong session: there is no result for this name in '+sess+'.','sts');
+  const inExam=inSession.filter(x=>exam==='*'||x.exam===exam);
+  if(!inExam.length)return stError('Wrong exam: there is no result for this name in '+exam+'.','ste');
+  const mine=inExam.filter(x=>!sub||paper(x.p).subject===sub);
+  if(!mine.length)return stError('No result for this subject yet.','stj');
+  $('stuout').innerHTML=uniq(mine.map(x=>x.exam)).map(exam=>{
+    const l=mine.filter(x=>x.exam===exam),all=l.reduce((a,x)=>a+tot(x),0),have=l.reduce((a,x)=>a+x.marks,0),pc=pct(have,all);
+    const fail=l.some(x=>x.absent||isFail(gradeOf(x)));
+    return `<h3>Fauji Foundation College Khushab<br>Name: ${esc(l[0].name)} | Class: ${esc(cls)} | Session: ${esc(sess)} | Exam: ${esc(exam)}</h3>`
+      +table(['Subject','Teacher','Date','Day','Total marks','Obtain marks','Percentage','Grade'],[...l.map(x=>{const p=paper(x.p);return tr([esc(p.subject),esc(p.teacher),x.date||'-',dayOf(x.date),tot(x),got(x),x.absent?'-':pct(x.marks,tot(x)).toFixed(1)+'%',x.absent?'-':esc(gradeOf(x).g)])}),
+      tr(['Total','','','',all,have,pc.toFixed(1)+'%',esc(grade(pc).g)+' - '+(fail?'Fail':'Pass')],'sum')]);
+  }).join('');
+};
+$('absent').onchange=()=>{$('marks').disabled=$('absent').checked;if($('absent').checked)$('marks').value=''};
+$('marks').required=false;
+$('mdate').value=new Date().toLocaleDateString('en-CA');
 async function start(){
   let saved=null;try{saved=JSON.parse(localStorage.getItem(CK))}catch(e){}
-  cloud={url:SCHOOL_DB.url,key:SCHOOL_DB.key};
-  joined=!!saved&&!!saved.joined&&saved.url===cloud.url&&saved.key===cloud.key;
+  const url=SCHOOL_DB.url.trim().replace(/\/+$/,'');
+  cloud=url?{url,key:SCHOOL_DB.key}:null;
+  if(!cloud)status('No database link: data is saved on this device only');
+  joined=!!cloud&&!!saved&&!!saved.joined&&saved.url===cloud.url&&saved.key===cloud.key;
   base=joined?saved.base||{}:{};
   showLogin();
+  if(location.hash==='#student')openStudent();
   if(!cloud)return;
   $('lgb').disabled=true;$('lgt').textContent='Connecting...';
   const ok=await sync();
   showLogin();
+  if(location.hash==='#student')openStudent();
   if(!ok&&first()){$('lgt').textContent='Database not reachable: check internet and Firebase rules, then reload';return}
   if(ok&&joined)remember();
   $('lgb').disabled=false;
   setInterval(()=>sync(),15000);
+  if(!$('stu').hidden)studentLists();
 }
 start();
 </script>
