@@ -3179,7 +3179,7 @@ function fillPick(){
   const waiting=own?inList(ME.scope,sec).filter(x=>!classScores(ME.scope,sec).some(s=>same(s.name,x.name))).sort(byNum):[];
   $('roster').innerHTML=waiting.length?'<h3>Students added (no marks yet)</h3>'+table(['Roll No','Student Name','Action'],waiting.map(x=>tr([esc(x.roll),esc(x.name),`<button type="button" class="sm ed" data-rw="${x.id}">Edit</button><button type="button" class="sm dl" data-rd="${x.id}">Delete</button>`]))):'';
 }
-$('rpick').onchange=()=>{const p=paper($('paper').value),r=$('rpick').value;if(!p||!r)return;$('roll').value=r;$('student').value=nameOf(p.cls,$('csec').value.trim(),r);$('marks').focus()};
+$('rpick').onchange=()=>{const p=paper($('paper').value),r=$('rpick').value;if(!p||!r)return;$('roll').value=r;$('student').value=nameOf(p.cls,$('csec').value.trim(),r);if(!byKey)$('marks').focus()};
 $('roll').oninput=()=>{
   const p=paper($('paper').value);if(!p)return;
   const found=nameOf(p.cls,$('csec').value.trim(),$('roll').value.trim());
@@ -3231,7 +3231,10 @@ let editW=null;   /* a listed student being edited */
 $('sf').addEventListener('reset',()=>{editW=null;setTimeout(()=>{$('mdate').value=new Date().toLocaleDateString('en-CA');fillPick()})});
 /* after saving, the cursor goes back to Roll number for the next student */
 const addResult=$('sf').onsubmit;
-$('sf').onsubmit=e=>{addResult(e);if(!$('roll').value)$('roll').focus()};
+$('sf').onsubmit=e=>{addResult(e);if(!$('roll').value)$(ownClass(paper($('paper').value))?'roll':'rpick').focus()};
+let byKey=false;
+$('rpick').addEventListener('pointerdown',()=>byKey=false);
+$('rpick').addEventListener('keydown',e=>{byKey=true;if(e.key==='Enter'&&$('rpick').value){e.preventDefault();$('marks').focus()}});
 const plainRender=render;
 render=function(){plainRender();fillPick()};
 
@@ -3256,6 +3259,43 @@ async function start(){
   if(!$('stu').hidden)studentLists();
 }
 start();
+</script>
+<style>
+:where(button){position:relative;overflow:hidden;isolation:isolate}
+button{box-shadow:inset 0 1px 0 #fff6,0 3px 0 #0005,0 6px 14px -4px #0006;transition:transform .15s,box-shadow .15s,translate .35s cubic-bezier(.34,1.56,.64,1)}
+button:active{transform:translateY(3px) scale(.98);box-shadow:inset 0 1px 0 #fff4,0 0 0 #0005,0 2px 5px -2px #0006}
+#go::after,#view::after,#sb::after,#lgb::after,#ub::after,#pb::after,#stf button::after{content:"";position:absolute;top:0;bottom:0;left:-60%;width:35%;background:linear-gradient(90deg,#fff0,#fff9,#fff0);transform:skewX(-24deg);pointer-events:none}
+button:hover::after{left:130%;transition:left .7s}
+@property --beam{syntax:"<angle>";inherits:false;initial-value:0deg}
+#go::before,#view::before,#showqr::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:2px;background:conic-gradient(from var(--beam),#fff0 65%,#ffc93c,#fff,#fff0);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:beam 2.6s linear infinite;pointer-events:none}
+@keyframes beam{to{--beam:360deg}}
+.arr{display:inline-block;margin-left:8px;transition:transform .25s}button:hover .arr{transform:translateX(5px)}
+#out,#showqr,#card nav button{backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);box-shadow:inset 0 1px 0 #fff6,0 3px 0 #0004,0 6px 22px -2px #ffb30088}
+#out{background:#ffffff26;border:1px solid #ffffff4d}
+.ed:not(#showqr):hover{box-shadow:inset 0 1px 0 #fff6,0 3px 0 #0005,0 6px 18px -2px #ffb30099}
+.seg{position:relative;isolation:isolate}
+.seg button.on{background:transparent;box-shadow:none}
+.pill{position:absolute;left:0;top:0;border-radius:7px;background:var(--deep);box-shadow:inset 0 1px 0 #fff5,0 3px 0 #0005;z-index:-1;pointer-events:none;transition:transform .3s,width .3s,height .3s}
+@media(prefers-reduced-motion:reduce){button,button::before,button::after,.pill,.arr{animation:none!important;transition:none!important}}
+</style>
+<script>
+(()=>{
+  document.querySelectorAll('#go,#view').forEach(b=>{if(!/[→➜]/.test(b.textContent))b.insertAdjacentHTML('beforeend','<span class="arr">→</span>')});
+  /* sliding pill behind the selected tab */
+  const bar=(document.querySelector('.bar button[data-v]')||{}).parentElement;
+  if(bar){
+    bar.classList.add('seg');bar.insertAdjacentHTML('beforeend','<span class="pill"></span>');
+    const pill=bar.lastElementChild,move=()=>{const b=bar.querySelector('button.on');pill.hidden=!b;if(b){pill.style.width=b.offsetWidth+'px';pill.style.height=b.offsetHeight+'px';pill.style.transform=`translate(${b.offsetLeft}px,${b.offsetTop}px)`}};
+    new MutationObserver(move).observe(bar,{subtree:true,attributes:true,attributeFilter:['class','hidden']});
+    new ResizeObserver(move).observe(bar);move();
+  }
+  /* main buttons follow the mouse a little */
+  if(matchMedia('(pointer:fine) and (prefers-reduced-motion:no-preference)').matches){
+    const main='#go,#view,#sb,#lgb,#ub,#pb,#stf button';
+    document.addEventListener('pointermove',e=>{const b=e.target.closest&&e.target.closest(main);if(!b)return;const r=b.getBoundingClientRect(),f=v=>Math.max(-10,Math.min(10,v*.2))+'px';b.style.translate=f(e.clientX-r.left-r.width/2)+' '+f(e.clientY-r.top-r.height/2)});
+    document.addEventListener('pointerout',e=>{const b=e.target.closest&&e.target.closest(main);if(b&&!b.contains(e.relatedTarget))b.style.translate=''});
+  }
+})();
 </script>
 </body>
 </html>
