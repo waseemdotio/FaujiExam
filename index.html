@@ -160,7 +160,7 @@ footer{text-align:center;font-weight:bold;padding:14px;border-top:3px solid var(
   <label>Total marks<input id="mtot" type="number" min="1" required></label>
   <label>Select student (roll number)<select id="rpick"></select></label>
   <label>Roll number<input id="roll" autocomplete="off"></label>
-  <label>Student name<input id="student" list="names"></label>
+  <label>Student name<input id="student"></label>
   <label>Marks obtained<input id="marks" type="number" min="0" step="any" required></label>
   <label><input id="absent" type="checkbox" style="width:auto"> Absent</label>
   <button id="sb">Add marks</button>
@@ -3155,55 +3155,82 @@ $('marks').required=false;
 $('mdate').value=new Date().toLocaleDateString('en-CA');
 /* ===== ROLL NUMBER LIST ===== */
 D.students=D.students||[];
-$('sf').insertAdjacentHTML('beforebegin',`<div id="rosterbox" hidden><h3>Class students (roll numbers)</h3><form id="rf">
-<label id="rcl">Class<select id="rc"></select></label><label>Session<input id="rs" list="csecs" value="2026" required></label>
-<label>Roll number<input id="rr" required autocomplete="off"></label><label>Student name<input id="rn" required autocomplete="off"></label>
-<button id="rb">Add student</button></form><div class="scroll" id="roster"></div></div>`);
-let editR=null;
-const rosterClass=()=>ME&&ME.role==='incharge'?ME.scope:$('rc').value;
-function drawRoster(){
-  if(!ME||(ME.role!=='incharge'&&ME.role!=='admin'))return;
-  const keep=$('rc').value;$('rc').innerHTML=classes().map(c=>`<option>${esc(c)}</option>`).join('');if(classes().includes(keep))$('rc').value=keep;
-  const list=inList(rosterClass(),$('rs').value.trim()).sort((a,b)=>a.roll.localeCompare(b.roll,undefined,{numeric:true}));
-  $('roster').innerHTML=table(['Roll No','Student Name','Action'],list.map(x=>tr([esc(x.roll),esc(x.name),`<button type="button" class="sm ed" data-re="${x.id}">Edit</button><button type="button" class="sm dl" data-rd="${x.id}">Delete</button>`])));
+$('sf').insertAdjacentHTML('afterend','<div class="scroll" id="roster"></div>');
+const byNum=(a,b)=>a.roll.localeCompare(b.roll,undefined,{numeric:true});
+/* students added by the incharge + roll numbers already saved with marks of that class */
+function classList(cls,sec){
+  const m=new Map();
+  classScores(cls,sec).forEach(x=>{if(x.roll)m.set(x.roll.toLowerCase(),{roll:x.roll,name:x.name})});
+  inList(cls,sec).forEach(x=>m.set(x.roll.toLowerCase(),{roll:x.roll,name:x.name}));
+  return [...m.values()].sort(byNum);
 }
+/* true when the logged-in incharge is working with their own class */
+const ownClass=p=>!!ME&&ME.role==='incharge'&&(!p||p.cls===ME.scope);
 function fillPick(){
-  const p=paper($('paper').value),sec=$('csec').value.trim(),exam=$('exam').value.trim(),keep=$('rpick').value;
-  const list=p?inList(p.cls,sec).sort((a,b)=>a.roll.localeCompare(b.roll,undefined,{numeric:true})):[];
-  $('rpick').innerHTML=`<option value="">${!p?'Select class and subject first':list.length?'Select roll number':'No roll numbers yet'}</option>`+list.map(x=>`<option value="${x.id}">${esc(x.roll)} - ${esc(x.name)}${D.scores.some(s=>s.p===p.id&&s.sec===sec&&same(s.exam,exam)&&same(s.name,x.name))?' (marks added)':''}</option>`).join('');
-  $('rpick').value=list.some(x=>x.id===keep)?keep:'';
+  const p=paper($('paper').value),sec=$('csec').value.trim(),exam=$('exam').value.trim(),keep=$('rpick').value,own=ownClass(p);
+  const list=p?classList(p.cls,sec):[];
+  $('rpick').innerHTML=`<option value="">${!p?'Select class and subject first':list.length?'Select roll number':'No roll numbers yet'}</option>`+list.map(x=>`<option value="${esc(x.roll)}">${esc(x.roll)} - ${esc(x.name)}${D.scores.some(s=>s.p===p.id&&s.sec===sec&&same(s.exam,exam)&&same(s.name,x.name))?' (marks added)':''}</option>`).join('');
+  $('rpick').value=list.some(x=>x.roll===keep)?keep:'';
+  $('rpick').parentElement.hidden=own;
+  $('student').readOnly=!own;$('student').placeholder=own?'Type student name':'Comes from roll number';
+  /* the incharge can add a student without any exam or marks */
+  ['exam','mtot','mdate'].forEach(i=>$(i).required=!own);
+  $('sb').textContent=edit.s?'Save changes':own?'Add student and marks':'Add marks';
+  const waiting=own?inList(ME.scope,sec).filter(x=>!classScores(ME.scope,sec).some(s=>same(s.name,x.name))).sort(byNum):[];
+  $('roster').innerHTML=waiting.length?'<h3>Students added (no marks yet)</h3>'+table(['Roll No','Student Name','Action'],waiting.map(x=>tr([esc(x.roll),esc(x.name),`<button type="button" class="sm ed" data-rw="${x.id}">Edit</button><button type="button" class="sm dl" data-rd="${x.id}">Delete</button>`]))):'';
 }
-$('rpick').onchange=()=>{const x=D.students.find(s=>s.id===$('rpick').value);if(!x)return;$('roll').value=x.roll;$('student').value=x.name;$('marks').focus()};
-$('roll').oninput=()=>{const p=paper($('paper').value);if(p)$('student').value=nameOf(p.cls,$('csec').value.trim(),$('roll').value.trim())};
-['paper','csec','exam'].forEach(i=>$(i).addEventListener('change',fillPick));
-['rc','rs'].forEach(i=>$(i).addEventListener('change',()=>{editR=null;$('rb').textContent='Add student';$('rr').value=$('rn').value='';drawRoster()}));
-$('rf').onsubmit=e=>{
-  e.preventDefault();
-  const cls=rosterClass(),sec=$('rs').value.trim(),roll=$('rr').value.trim(),name=$('rn').value.trim().replace(/\s+/g,' ');
-  if(!cls||!sec||!roll||!name)return say('Enter the class, session, roll number and name');
-  const list=inList(cls,sec).filter(x=>x.id!==editR);
-  if(list.some(x=>same(x.roll,roll)))return say('This roll number already exists');
-  if(list.some(x=>same(x.name,name)))return say('This name already exists. Add the father name to make it different');
-  const old=D.students.find(x=>x.id===editR),before=old?old.name:name;
-  /* marks already entered follow the change */
-  classScores(cls,sec).filter(x=>same(x.name,before)).forEach(x=>{x.name=name;x.roll=roll});
-  if(old){old.name=name;old.roll=roll}else D.students.push({id:uid(),cls,sec,roll,name});
-  editR=null;$('rb').textContent='Add student';$('rr').value=$('rn').value='';save();render();say('Saved');$('rr').focus();
+$('rpick').onchange=()=>{const p=paper($('paper').value),r=$('rpick').value;if(!p||!r)return;$('roll').value=r;$('student').value=nameOf(p.cls,$('csec').value.trim(),r);$('marks').focus()};
+$('roll').oninput=()=>{
+  const p=paper($('paper').value);if(!p)return;
+  const found=nameOf(p.cls,$('csec').value.trim(),$('roll').value.trim());
+  if(!ownClass(p))$('student').value=found;else if(found&&!edit.s)$('student').value=found;
 };
+['paper','csec','exam'].forEach(i=>$(i).addEventListener('change',()=>{fillPick();if(!ownClass(paper($('paper').value)))$('roll').oninput()}));
 $('roster').onclick=e=>{
-  const {re,rd}=e.target.dataset;
-  if(re){const x=D.students.find(s=>s.id===re);editR=re;$('rr').value=x.roll;$('rn').value=x.name;$('rb').textContent='Save changes';$('rn').focus()}
-  if(rd&&sure(e.target)){D.students=D.students.filter(x=>x.id!==rd);save();render()}
+  const id=e.target.dataset.rd,w=D.students.find(x=>x.id===e.target.dataset.rw);
+  if(w){editW=w.id;$('roll').value=w.roll;$('student').value=w.name;$('marks').focus();say('Correct the details, enter marks and press Add');return}
+  if(id&&sure(e.target)){D.students=D.students.filter(x=>x.id!==id);save();render()}
 };
+const saveMarks=$('sf').onsubmit;
+$('sf').onsubmit=e=>{
+  e.preventDefault();
+  const p=paper($('paper').value);if(!p)return say('Select a subject');
+  const sec=spelled('sec',$('csec').value.trim()),roll=$('roll').value.trim(),name=$('student').value.trim().replace(/\s+/g,' ');
+  if(!roll)return say('Enter the roll number');
+  if(!ownClass(p)){
+    const owner=nameOf(p.cls,sec,roll);
+    if(!owner)return say('Roll number '+roll+' is not in class '+p.cls+'. Ask the class incharge to add it');
+    $('student').value=owner;return saveMarks(e);
+  }
+  if(!name||!sec)return say('Enter the session, roll number and student name');
+  const list=classList(p.cls,sec),old=edit.s&&D.scores.find(x=>x.id===edit.s),empty=$('marks').value===''&&!$('absent').checked;
+  if(empty)return say('Enter the marks or tick Absent');
+  const w=!old&&D.students.find(x=>x.id===editW&&x.cls===p.cls&&x.sec===sec);
+  if(w){
+    const m=+$('marks').value,t=+$('mtot').value;
+    if(!t||(!$('absent').checked&&(m<0||m>t)))return say('Check the marks and total marks');
+    if(list.some(x=>!same(x.name,w.name)&&(same(x.roll,roll)||same(x.name,name))))return say('This roll number or name belongs to another student');
+    w.roll=roll;w.name=name;editW=null;
+  }
+  if(old){
+    if(list.some(x=>!same(x.name,old.name)&&(same(x.roll,roll)||same(x.name,name))))return say('This roll number or name belongs to another student');
+    const m=+$('marks').value,t=+$('mtot').value;
+    if(!t||(!$('absent').checked&&($('marks').value===''||m<0||m>t)))return say('Check the marks and total marks');
+    /* the incharge's correction applies to this student everywhere in the class */
+    inList(p.cls,sec).filter(x=>same(x.name,old.name)).forEach(x=>{x.name=name;x.roll=roll});
+    classScores(p.cls,sec).filter(x=>same(x.name,old.name)).forEach(x=>{x.name=name;x.roll=roll});
+    return saveMarks(e);
+  }
+  const owner=nameOf(p.cls,sec,roll),mine=rollOf(p.cls,sec,name);
+  if(owner&&!same(owner,name))return say('Roll number '+roll+' belongs to '+owner);
+  if(mine&&!same(mine,roll))return say(name+' already has roll number '+mine);
+  return saveMarks(e);
+};
+let editW=null;   /* a listed student being edited */
+/* after a delete the form is cleared: put today's date back */
+$('sf').addEventListener('reset',()=>{editW=null;setTimeout(()=>{$('mdate').value=new Date().toLocaleDateString('en-CA');fillPick()})});
 const plainRender=render;
-render=function(){plainRender();drawRoster();fillPick()};
-const plainAccess=access;
-access=function(){
-  const admin=ME.role==='admin';
-  $('rosterbox').hidden=!(admin||ME.role==='incharge');$('rcl').hidden=!admin;
-  if(admin)$('usersec').append($('rosterbox'));
-  plainAccess();
-};
+render=function(){plainRender();fillPick()};
 
 async function start(){
   let saved=null;try{saved=JSON.parse(localStorage.getItem(CK))}catch(e){}
