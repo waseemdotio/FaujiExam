@@ -44,6 +44,8 @@ tr.new{animation:flash 1.4s}
 .pick{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 10px}.pick label{display:flex;gap:6px;align-items:center;border:1px solid #bdbcd8;border-radius:18px;padding:5px 12px;cursor:pointer}
 .pick input[type=checkbox]{width:auto}.pick select,.pick input{width:auto}
 body:not(.adm) main .dl{display:none}
+body:not(.adm) main #scores .dl,body:not(.adm) main #roster .dl{display:inline-block}
+#rosterbox{border:2px dashed var(--teal);border-radius:10px;padding:10px;margin-bottom:14px}#rosterbox h3{margin-top:0}
 #share{background:linear-gradient(160deg,#0b5d2a,#2b2768)!important;color:#fff;justify-content:flex-start!important}
 #share h2{color:var(--gold);font:700 1.6rem Georgia,serif;margin:8px 0 0}#share p{margin:0}
 #map{width:min(100%,1100px);flex:1 0 60vh;border:5px solid var(--gold);border-radius:18px;overflow:hidden;box-shadow:0 14px 40px #0008;animation:in .8s}
@@ -156,7 +158,9 @@ footer{text-align:center;font-weight:bold;padding:14px;border-top:3px solid var(
   <label>Exam name<input id="exam" required></label><datalist id="exams"></datalist>
   <label>Date<input id="mdate" type="date" required></label>
   <label>Total marks<input id="mtot" type="number" min="1" required></label>
-  <label>Student name (optional)<input id="student" list="names"></label>
+  <label>Select student (roll number)<select id="rpick"></select></label>
+  <label>Roll number<input id="roll" autocomplete="off"></label>
+  <label>Student name<input id="student" list="names"></label>
   <label>Marks obtained<input id="marks" type="number" min="0" step="any" required></label>
   <label><input id="absent" type="checkbox" style="width:auto"> Absent</label>
   <button id="sb">Add marks</button>
@@ -2489,6 +2493,17 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const same=(a,b)=>a.toLowerCase()===b.toLowerCase();
 const uniq=a=>a.filter((v,i)=>a.findIndex(x=>same(x,v))===i);
 const paper=id=>D.papers.find(p=>p.id===id);
+/* roll number list of one class and session */
+const inList=(cls,sec)=>(D.students||[]).filter(x=>x.cls===cls&&x.sec===sec);
+const classScores=(cls,sec)=>D.scores.filter(x=>x.sec===sec&&(D.papers.find(p=>p.id===x.p)||{}).cls===cls);
+function rollOf(cls,sec,name){
+  const a=inList(cls,sec).find(x=>same(x.name,name));if(a)return a.roll;
+  const b=classScores(cls,sec).find(x=>x.roll&&same(x.name,name));return b?b.roll:'';
+}
+function nameOf(cls,sec,roll){
+  const a=inList(cls,sec).find(x=>same(x.roll,roll));if(a)return a.name;
+  const b=classScores(cls,sec).find(x=>x.roll&&same(x.roll,roll));return b?b.name:'';
+}
 let save=()=>{try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){say('The data could not be saved')}};
 function say(m){$('msg').textContent=m;$('msg').style.display='block';clearTimeout(say.t);say.t=setTimeout(()=>$('msg').style.display='none',2600)}
 function grade(pc){const s=[...D.grades].sort((a,b)=>b.min-a.min);const hit=s.find(x=>pc>=x.min)||s[s.length-1];return hit?{...hit,gp:points(hit)}:{g:'-',gp:0}}
@@ -2524,7 +2539,7 @@ function results(c,act){
     const cut=key.lastIndexOf('|'),name=key.slice(0,cut),cs=key.slice(cut+1);
     let got=0,max=0,gp=0,k=0,fail=false,short=false;
     const cells=ps.map(p=>{const s=D.scores.find(x=>x.p===p.id&&same(who(x),key));if(!s)return '';   /* not entered: empty, not counted, not a fail */const g=gradeOf(s),text=`${s.marks}`,ed=act?` <button class="sm ed" data-e="s" data-id="${s.id}">Edit</button>`:'';got+=s.marks;max+=tot(s);if(s.short)short=true;if(s.absent){fail=true;return bad('Absent')}gp+=g.gp;k++;if(isFail(g)){fail=true;return bad(text)+ed}return text+ed});
-    return {name,cs,label:esc(name)+(fsec!=='all'?'':' ('+esc(cs)+')'),cells,got,max,pc:pct(got,max),gpa:(gp/k).toFixed(2),remark:fail?'Fail':'Pass'};
+    return {name,cs,roll:rollOf(c,cs,name),label:esc(name)+(fsec!=='all'?'':' ('+esc(cs)+')'),cells,got,max,pc:pct(got,max),gpa:(gp/k).toFixed(2),remark:fail?'Fail':'Pass'};
   }).sort((a,b)=>b.pc-a.pc||a.name.localeCompare(b.name));
   return {ps,list};
 }
@@ -2561,8 +2576,8 @@ function report(kind,act){
   return classes().map(c=>{
     const {ps,list}=results(c,act);
     const ranks=[...new Set(list.map(x=>x.pc.toFixed(4)))];
-    const rows=list.map((x,i)=>tr(plus([i+1,x.label,...x.cells,x.max,x.got,x.pc.toFixed(1)+'%',esc(grade(x.pc).g),ordinal(ranks.indexOf(x.pc.toFixed(4))+1),x.remark==='Fail'?bad('Fail'):x.remark],`<button class="sm ed" data-ren="${esc(x.name)}" data-c="${c}">Edit</button><button class="sm dl" data-sdel="${esc(x.name)}" data-c="${c}">Delete</button>`)));
-    return `<h3>Class ${c} result</h3>`+table(head(['Sr#','Student Name',...ps.map(subHead),'Total marks','Obtained marks','Percentage','Grade','Position','Remarks']),rows);
+    const rows=list.map((x,i)=>tr(plus([i+1,esc(x.roll||'-'),x.label,...x.cells,x.max,x.got,x.pc.toFixed(1)+'%',esc(grade(x.pc).g),ordinal(ranks.indexOf(x.pc.toFixed(4))+1),x.remark==='Fail'?bad('Fail'):x.remark],`<button class="sm ed" data-ren="${esc(x.name)}" data-c="${c}">Edit</button><button class="sm dl" data-sdel="${esc(x.name)}" data-c="${c}">Delete</button>`)));
+    return `<h3>Class ${c} result</h3>`+table(head(['Sr#','Roll No','Student Name',...ps.map(subHead),'Total marks','Obtained marks','Percentage','Grade','Position','Remarks']),rows);
   }).join('');
 }
 
@@ -2584,7 +2599,7 @@ function drawScores(){
   D.scores.forEach(x=>{const k=[x.p,x.exam,x.date,x.sec].join('|');(groups.get(k)||groups.set(k,[]).get(k)).push(x)});
   $('scores').innerHTML=[...groups.values()].map(l=>{const x=l[0],p=paper(x.p);
     return `<h3>Exam: ${esc(x.exam)} | Date: ${x.date||'-'} | Day: ${dayOf(x.date)}<br>Class: ${esc(p.cls)} | Subject: ${esc(p.subject)} | Teacher: ${esc(p.teacher)} | Session: ${esc(x.sec)}</h3>`
-      +table(['Student Name','Total marks','Obtain marks','GPA','Action'],l.map(s=>tr([esc(s.name),tot(s),got(s),gradeOf(s).gp.toFixed(2),btns('s',s.id)],'',s.id)))}).join('')||'<p>No records yet.</p>';
+      +table(['Roll No','Student Name','Total marks','Obtain marks','GPA','Action'],l.map(s=>tr([esc(s.roll||rollOf(p.cls,s.sec,s.name)||'-'),esc(s.name),tot(s),got(s),gradeOf(s).gp.toFixed(2),btns('s',s.id)],'',s.id)))}).join('')||'<p>No records yet.</p>';
 }
 function drawGrades(){
   const box=(k,v,label,type)=>`<input data-k="${k}" type="${type}" ${type==='number'?'step="any" min="0"':''} value="${esc(v)}" aria-label="${label}">`;
@@ -2629,12 +2644,23 @@ $('sf').onsubmit=e=>{
   if(!total||!date)return say('Enter the date and total marks');
   if(!absent&&($('marks').value===''||marks<0||marks>total))return say('Marks must be between 0 and '+total);
   let name=$('student').value.trim();
+  const roll=$('roll').value.trim();
   const sec=spelled('sec',$('csec').value.trim()),exam=spelled('exam',$('exam').value.trim());
   if(!sec||!exam)return say('Enter the session and exam name');
   const here=s=>s.p===p.id&&s.sec===sec&&s.exam===exam;
+  const typed=!!name||!!(roll&&nameOf(p.cls,sec,roll));
+  if(roll){
+    const owner=nameOf(p.cls,sec,roll);
+    if(!name)name=owner;
+    else if(owner&&!same(owner,name))return say('Roll number '+roll+' belongs to '+owner);
+    const other=name&&rollOf(p.cls,sec,name);
+    if(other&&!same(other,roll))return say(name+' already has roll number '+other);
+    if(D.scores.some(s=>s.id!==id&&here(s)&&s.roll&&same(s.roll,roll)))return say('Marks for this roll number already exist');
+  }
   if(!name){let n=1;while(D.scores.some(s=>here(s)&&same(s.name,'Student '+n)))n++;name='Student '+n}
   if(D.scores.some(s=>s.id!==id&&here(s)&&same(s.name,name)))return say('Marks for this student already exist');
-  done('s',{id,p:p.id,name,marks:absent?0:marks,sec,exam,tot:total,date,absent},D.scores);$('absent').checked=false;$('marks').disabled=false;$('student').value=$('marks').value='';$('student').focus();
+  if(roll&&typed&&!inList(p.cls,sec).some(x=>same(x.roll,roll)))D.students.push({id:uid(),cls:p.cls,sec,roll,name});
+  done('s',{id,p:p.id,name,roll,marks:absent?0:marks,sec,exam,tot:total,date,absent},D.scores);$('roll').value=$('rpick').value='';$('absent').checked=false;$('marks').disabled=false;$('student').value=$('marks').value='';$('student').focus();
 };
 document.addEventListener('click',e=>{
   const d=e.target.dataset;
@@ -2644,7 +2670,7 @@ document.addEventListener('click',e=>{
     const name=(prompt('Student name',d.ren)||'').trim();
     if(name&&name!==d.ren){
       if(!same(name,d.ren)&&inClass(name).length)return say('This student name already exists in the class');
-      inClass(d.ren).forEach(x=>x.name=name);save();render();say('Saved');
+      (D.students||[]).forEach(x=>{if(x.cls===d.c&&same(x.name,d.ren))x.name=name});inClass(d.ren).forEach(x=>x.name=name);save();render();say('Saved');
     }
   }
   if(d.sdel!==undefined&&confirm('Delete all marks of '+d.sdel+' in class '+d.c+'?')){const gone=inClass(d.sdel);D.scores=D.scores.filter(x=>!gone.includes(x));save();render()}
@@ -2654,7 +2680,7 @@ document.addEventListener('click',e=>{
   if(d.e){
     const k=d.e;edit[k]=d.id;$(LABEL[k][0]).textContent='Save changes';
     if(k==='p'){const p=paper(d.id);$('level').value=sectionOf(p.cls);fillClass();$('cls').value=p.cls;$('teacher').value=p.teacher;$('subject').value=p.subject;$('total').value=p.total}
-    if(k==='s'){const s=D.scores.find(x=>x.id===d.id);$('paper').value=s.p;$('mtot').value=tot(s);$('mdate').value=s.date||'';$('absent').checked=!!s.absent;$('marks').disabled=!!s.absent;$('csec').value=s.sec;$('exam').value=s.exam;$('student').value=s.name;$('marks').value=s.marks}
+    if(k==='s'){const s=D.scores.find(x=>x.id===d.id);$('paper').value=s.p;$('mtot').value=tot(s);$('mdate').value=s.date||'';$('absent').checked=!!s.absent;$('marks').disabled=!!s.absent;$('csec').value=s.sec;$('exam').value=s.exam;$('student').value=s.name;$('roll').value=s.roll||rollOf(paper(s.p).cls,s.sec,s.name);$('marks').value=s.marks}
     $(k+'f').scrollIntoView({behavior:'smooth',block:'center'});
   }
   if(d.d&&confirm('Delete this record?')){
@@ -2739,7 +2765,7 @@ function sure(b){
 }
 $('wipe').onclick=()=>{
   if(!ME||ME.role!=='admin'||!sure($('wipe')))return;
-  D={school:'',papers:[],scores:[],users:D.users.filter(u=>u.role==='admin'),
+  D={school:'',papers:[],scores:[],students:[],users:D.users.filter(u=>u.role==='admin'),
     grades:[['A+',80,4],['A',70,3.5],['B',60,3],['C',50,2],['D',40,1],['F',0,0]].map(([g,min,gp],i)=>({id:'g'+i,g,min,gp}))};
   edit={p:null,s:null};['pf','sf','uf'].forEach(f=>$(f).reset());fillClass();scopeList();save();render();say('All data deleted');
 };
@@ -2917,7 +2943,7 @@ function access(){
   render();
 }
 /* principal: class / section picker and name search */
-$('report').parentElement.insertAdjacentHTML('beforebegin','<div class="bar pick" id="pbar" hidden><select id="pclass" aria-label="Class"></select><select id="psec" aria-label="Section"></select><input id="pname" list="people" placeholder="Student or teacher name" aria-label="Name" autocomplete="off"><datalist id="people"></datalist><button type="button" class="ed" id="pfind">Search</button></div>');
+$('report').parentElement.insertAdjacentHTML('beforebegin','<div class="bar pick" id="pbar" hidden><select id="pclass" aria-label="Class"></select><select id="psec" aria-label="Section"></select><input id="pname" list="people" placeholder="Roll number or name" aria-label="Name" autocomplete="off"><datalist id="people"></datalist><button type="button" class="ed" id="pfind">Search</button></div>');
 function choose(type,value){pick=value?{type,value}:null;$('pname').value='';$(type==='class'?'psec':'pclass').value='';render()}
 $('pclass').onchange=e=>choose('class',e.target.value);
 $('psec').onchange=e=>choose('section',e.target.value);
@@ -2927,13 +2953,14 @@ function findPeople(){
   if(!q)return say('Type a name to search');
   pick=null;$('pclass').value=$('psec').value='';
   let out='';
+  const byRoll=uniq(D.scores.filter(x=>paper(x.p)&&same(x.roll||rollOf(paper(x.p).cls,x.sec,x.name),q)).map(x=>x.name.toLowerCase()));
   const students=uniq(D.scores.map(x=>x.name)),teachers=uniq(D.papers.map(p=>p.teacher));
   const exactS=students.some(n=>n.toLowerCase()===q),exactT=!exactS&&teachers.some(n=>n.toLowerCase()===q);
-  const isStudent=n=>!exactT&&(exactS?n.toLowerCase()===q:n.toLowerCase().includes(q));
+  const isStudent=n=>byRoll.length?byRoll.includes(n.toLowerCase()):!exactT&&(exactS?n.toLowerCase()===q:n.toLowerCase().includes(q));
   classes().forEach(c=>{
     const {ps,list}=results(c),ranks=[...new Set(list.map(x=>x.pc.toFixed(4)))];
-    const rows=list.filter(x=>isStudent(x.name)).map(x=>tr([x.label,...x.cells,x.max,x.got,x.pc.toFixed(1)+'%',esc(grade(x.pc).g),ordinal(ranks.indexOf(x.pc.toFixed(4))+1),x.remark]));
-    if(rows.length)out+=`<h3>Student result - Class ${c}</h3>`+table(['Student Name',...ps.map(subHead),'Total marks','Obtained marks','Percentage','Grade','Position','Remarks'],rows);
+    const rows=list.filter(x=>isStudent(x.name)).map(x=>tr([esc(x.roll||'-'),x.label,...x.cells,x.max,x.got,x.pc.toFixed(1)+'%',esc(grade(x.pc).g),ordinal(ranks.indexOf(x.pc.toFixed(4))+1),x.remark]));
+    if(rows.length)out+=`<h3>Student result - Class ${c}</h3>`+table(['Roll No','Student Name',...ps.map(subHead),'Total marks','Obtained marks','Percentage','Grade','Position','Remarks'],rows);
   });
   
   const found=out!=='';
@@ -2985,7 +3012,7 @@ const baseWord=word,baseExcel=excel;
 const titled=(fn,tag)=>()=>{if(!chosen())return say('Select the exam and session first');const full=D.school;college=full;D.school=[full||'School',fexam==='*'?'Consolidated result':fexam,fsec!=='all'&&'Session '+fsec].filter(Boolean).join(' - ');try{return filtered(()=>scoped(fn))}finally{D.school=full}};
 word=titled(baseWord);excel=titled(baseExcel);
 /* ===== SAME DATA ON EVERY DEVICE (Firebase Realtime Database) ===== */
-const CK=KEY+'-cloud',COLS=['users','papers','scores','grades'];
+const CK=KEY+'-cloud',COLS=['users','papers','scores','grades','students'];
 let cloud=null,base={},busy=false,joined=false;
 /* the school's database: every device that opens this app uses it */
 const SCHOOL_DB={url:'https://gpa-grade-default-rtdb.firebaseio.com',key:'95ad8d0820c4e1a6f7c6b86f5617daa35e23385646976cbd'};
@@ -3031,7 +3058,7 @@ $('login').style.backgroundImage=`url(${$('login').querySelector('img').src})`;
 
 /* ===== STUDENT RESULT SEARCH ===== */
 document.body.insertAdjacentHTML('beforeend',`<div id="stu" hidden><form id="stf" novalidate><h2>Fauji Foundation College Khushab</h2><p>Student Result</p>
-<label>Your name<input id="stn" required autocomplete="off"></label><label>Class<select id="stc" required></select></label>
+<label>Your roll number or name<input id="stn" required autocomplete="off"></label><label>Class<select id="stc" required></select></label>
 <label>Session<select id="sts" required></select></label><label>Exam type<select id="ste" required></select></label><label>Subject<select id="stj"></select></label><div id="sterr" role="alert"></div><button>Show result</button></form><div id="stuout"></div></div>`);
 const opts=(a,first)=>(first?`<option value="">${first}</option>`:'')+a.map(v=>`<option>${esc(v)}</option>`).join('');
 function studentLists(){
@@ -3058,14 +3085,17 @@ function stError(message,field){
 ['stn','stc','sts','stj','ste'].forEach(i=>$(i).addEventListener('input',()=>{$('sterr').textContent='';$(i).classList.remove('wrong')}));
 $('stf').onsubmit=async e=>{
   e.preventDefault();stError('');
-  const name=$('stn').value.trim().replace(/\s+/g,' '),cls=$('stc').value,sess=$('sts').value,sub=$('stj').value,exam=$('ste').value;
-  if(!name)return stError('Please enter your name.','stn');
-  if(!/^[\p{L}\p{M} .'-]+( \d+)?$/u.test(name))return stError('Name is not valid. Use letters only.','stn');
+  let name=$('stn').value.trim().replace(/\s+/g,' '),cls=$('stc').value,sess=$('sts').value,sub=$('stj').value,exam=$('ste').value;
+  if(!name)return stError('Please enter your roll number or name.','stn');
+  if(!/^[\p{L}\p{M}\p{N} .'\/-]+$/u.test(name))return stError('This roll number or name is not valid.','stn');
   if(!cls)return stError('Please select your class.','stc');
   if(!sess)return stError('Please select the session.','sts');
   if(!exam)return stError('Please select the exam type.','ste');
   const online=await sync();
   if(!D.scores.length)return stError(online===false&&cloud?'Cannot connect. Check your internet and try again.':'No results have been added yet.');
+  const found=nameOf(cls,sess,name);
+  if(found)name=found;
+  else if(/^\d+$/.test(name))return stError('No student with this roll number in this class and session.','stn');
   const named=D.scores.filter(x=>paper(x.p)&&same(x.name.trim().replace(/\s+/g,' '),name));
   if(!named.length)return stError('No student found with this name. Write your full name as in school record.','stn');
   const inClass=named.filter(x=>paper(x.p).cls===cls);
@@ -3082,16 +3112,22 @@ $('stf').onsubmit=async e=>{
     const seen=D.scores.filter(x=>x.exam===exam&&x.sec===sess&&paper(x.p)&&paper(x.p).cls===cls&&(!sub||paper(x.p).subject===sub));
     const blanks=uniq(seen.map(x=>x.p)).filter(id=>!l.some(x=>x.p===id)).map(id=>({p:id,blank:true}));
     const all=l.reduce((a,x)=>a+tot(x),0),have=l.reduce((a,x)=>a+x.marks,0),pc=pct(have,all),fail=l.some(x=>x.absent||isFail(gradeOf(x)));
+    /* position: equal percentages share the same position */
+    const place=(items,key)=>{const ranks=[...new Set(items.map(i=>i.pc.toFixed(4)))].sort((a,b)=>b-a),me=items.find(i=>i.key===key);return me?ordinal(ranks.indexOf(me.pc.toFixed(4))+1):'-'};
+    const everyone=D.scores.filter(x=>x.exam===exam&&x.sec===sess&&paper(x.p)&&paper(x.p).cls===cls),me=name.toLowerCase();
+    const keyOf=x=>x.name.trim().replace(/\s+/g,' ').toLowerCase();
+    const overall=place([...new Set(everyone.map(keyOf))].map(key=>{const m=everyone.filter(x=>keyOf(x)===key);return {key,pc:pct(m.reduce((a,x)=>a+x.marks,0),m.reduce((a,x)=>a+tot(x),0))}}),me);
+    const subjectPlace=s=>place(everyone.filter(x=>x.p===s.p&&!x.absent).map(x=>({key:keyOf(x),pc:pct(x.marks,tot(x))})),me);
     const rows=[...l,...blanks].map(x=>{
       const p=paper(x.p),name=`<td class="sj"><b>${esc(p.subject)}</b><small>${esc(p.teacher)}</small></td>`;
-      if(x.blank)return `<tr>${name}<td></td><td></td><td></td><td></td><td></td><td></td></tr>`;
+      if(x.blank)return `<tr>${name}<td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>`;
       const no=x.absent||isFail(gradeOf(x));
-      return `<tr>${name}<td>${x.date?x.date.split('-').reverse().join('-'):'-'}<small>${dayOf(x.date)}</small></td><td>${tot(x)}</td><td><b>${x.absent?'Absent':x.marks}</b></td><td>${x.absent?'-':pct(x.marks,tot(x)).toFixed(1)+'%'}</td><td>${x.absent?'-':esc(gradeOf(x).g)}</td><td><span class="tag ${no?'no':'yes'}">${no?'Fail':'Pass'}</span></td></tr>`;
+      return `<tr>${name}<td>${x.date?x.date.split('-').reverse().join('-'):'-'}<small>${dayOf(x.date)}</small></td><td>${tot(x)}</td><td><b>${x.absent?'Absent':x.marks}</b></td><td>${x.absent?'-':pct(x.marks,tot(x)).toFixed(1)+'%'}</td><td>${x.absent?'-':esc(gradeOf(x).g)}</td><td><b>${x.absent?'-':subjectPlace(x)}</b></td><td><span class="tag ${no?'no':'yes'}">${no?'Fail':'Pass'}</span></td></tr>`;
     }).join('');
     return `<div class="rc"><header><div class="seal">★</div><h1>Fauji Foundation College Khushab</h1><p>RESULT CARD</p></header>
-      <div class="who"><div class="wide"><span>Student Name</span><b>${esc(l[0].name)}</b></div><div><span>Class</span><b>${esc(cls)}</b></div><div><span>Session</span><b>${esc(sess)}</b></div><div class="wide"><span>Exam</span><b>${esc(exam)}</b></div></div>
-      <table><thead><tr><th>Subject</th><th>Date</th><th>Total</th><th>Obtain</th><th>%</th><th>Grade</th><th>Remarks</th></tr></thead><tbody>${rows}</tbody></table>
-      <div class="sum"><div><span>Total marks</span><b>${all}</b></div><div><span>Obtain marks</span><b>${have}</b></div><div><span>Percentage</span><b>${pc.toFixed(1)}%</b></div><div><span>Grade</span><b>${esc(grade(pc).g)}</b></div></div>
+      <div class="who"><div><span>Roll No</span><b>${esc(rollOf(cls,sess,l[0].name)||'-')}</b></div><div class="wide"><span>Student Name</span><b>${esc(l[0].name)}</b></div><div><span>Class</span><b>${esc(cls)}</b></div><div><span>Session</span><b>${esc(sess)}</b></div><div class="wide"><span>Exam</span><b>${esc(exam)}</b></div></div>
+      <table><thead><tr><th>Subject</th><th>Date</th><th>Total</th><th>Obtain</th><th>%</th><th>Grade</th><th>Position</th><th>Remarks</th></tr></thead><tbody>${rows}</tbody></table>
+      <div class="sum"><div><span>Total marks</span><b>${all}</b></div><div><span>Obtain marks</span><b>${have}</b></div><div><span>Percentage</span><b>${pc.toFixed(1)}%</b></div><div><span>Grade</span><b>${esc(grade(pc).g)}</b></div><div><span>Class position</span><b>${overall}</b></div></div>
       <div class="stamp ${fail?'no':'yes'}">${fail?'FAIL':'PASS'}</div><footer>Made By: Waseem Nawaz (Computer Programmer)</footer></div>`;
   });
   at=0;$('card').hidden=false;showCard();
@@ -3117,6 +3153,58 @@ addEventListener('resize',fitCard);
 $('absent').onchange=()=>{$('marks').disabled=$('absent').checked;if($('absent').checked)$('marks').value=''};
 $('marks').required=false;
 $('mdate').value=new Date().toLocaleDateString('en-CA');
+/* ===== ROLL NUMBER LIST ===== */
+D.students=D.students||[];
+$('sf').insertAdjacentHTML('beforebegin',`<div id="rosterbox" hidden><h3>Class students (roll numbers)</h3><form id="rf">
+<label id="rcl">Class<select id="rc"></select></label><label>Session<input id="rs" list="csecs" value="2026" required></label>
+<label>Roll number<input id="rr" required autocomplete="off"></label><label>Student name<input id="rn" required autocomplete="off"></label>
+<button id="rb">Add student</button></form><div class="scroll" id="roster"></div></div>`);
+let editR=null;
+const rosterClass=()=>ME&&ME.role==='incharge'?ME.scope:$('rc').value;
+function drawRoster(){
+  if(!ME||(ME.role!=='incharge'&&ME.role!=='admin'))return;
+  const keep=$('rc').value;$('rc').innerHTML=classes().map(c=>`<option>${esc(c)}</option>`).join('');if(classes().includes(keep))$('rc').value=keep;
+  const list=inList(rosterClass(),$('rs').value.trim()).sort((a,b)=>a.roll.localeCompare(b.roll,undefined,{numeric:true}));
+  $('roster').innerHTML=table(['Roll No','Student Name','Action'],list.map(x=>tr([esc(x.roll),esc(x.name),`<button type="button" class="sm ed" data-re="${x.id}">Edit</button><button type="button" class="sm dl" data-rd="${x.id}">Delete</button>`])));
+}
+function fillPick(){
+  const p=paper($('paper').value),sec=$('csec').value.trim(),exam=$('exam').value.trim(),keep=$('rpick').value;
+  const list=p?inList(p.cls,sec).sort((a,b)=>a.roll.localeCompare(b.roll,undefined,{numeric:true})):[];
+  $('rpick').innerHTML=`<option value="">${!p?'Select class and subject first':list.length?'Select roll number':'No roll numbers yet'}</option>`+list.map(x=>`<option value="${x.id}">${esc(x.roll)} - ${esc(x.name)}${D.scores.some(s=>s.p===p.id&&s.sec===sec&&same(s.exam,exam)&&same(s.name,x.name))?' (marks added)':''}</option>`).join('');
+  $('rpick').value=list.some(x=>x.id===keep)?keep:'';
+}
+$('rpick').onchange=()=>{const x=D.students.find(s=>s.id===$('rpick').value);if(!x)return;$('roll').value=x.roll;$('student').value=x.name;$('marks').focus()};
+$('roll').oninput=()=>{const p=paper($('paper').value);if(p)$('student').value=nameOf(p.cls,$('csec').value.trim(),$('roll').value.trim())};
+['paper','csec','exam'].forEach(i=>$(i).addEventListener('change',fillPick));
+['rc','rs'].forEach(i=>$(i).addEventListener('change',()=>{editR=null;$('rb').textContent='Add student';$('rr').value=$('rn').value='';drawRoster()}));
+$('rf').onsubmit=e=>{
+  e.preventDefault();
+  const cls=rosterClass(),sec=$('rs').value.trim(),roll=$('rr').value.trim(),name=$('rn').value.trim().replace(/\s+/g,' ');
+  if(!cls||!sec||!roll||!name)return say('Enter the class, session, roll number and name');
+  const list=inList(cls,sec).filter(x=>x.id!==editR);
+  if(list.some(x=>same(x.roll,roll)))return say('This roll number already exists');
+  if(list.some(x=>same(x.name,name)))return say('This name already exists. Add the father name to make it different');
+  const old=D.students.find(x=>x.id===editR),before=old?old.name:name;
+  /* marks already entered follow the change */
+  classScores(cls,sec).filter(x=>same(x.name,before)).forEach(x=>{x.name=name;x.roll=roll});
+  if(old){old.name=name;old.roll=roll}else D.students.push({id:uid(),cls,sec,roll,name});
+  editR=null;$('rb').textContent='Add student';$('rr').value=$('rn').value='';save();render();say('Saved');$('rr').focus();
+};
+$('roster').onclick=e=>{
+  const {re,rd}=e.target.dataset;
+  if(re){const x=D.students.find(s=>s.id===re);editR=re;$('rr').value=x.roll;$('rn').value=x.name;$('rb').textContent='Save changes';$('rn').focus()}
+  if(rd&&sure(e.target)){D.students=D.students.filter(x=>x.id!==rd);save();render()}
+};
+const plainRender=render;
+render=function(){plainRender();drawRoster();fillPick()};
+const plainAccess=access;
+access=function(){
+  const admin=ME.role==='admin';
+  $('rosterbox').hidden=!(admin||ME.role==='incharge');$('rcl').hidden=!admin;
+  if(admin)$('usersec').append($('rosterbox'));
+  plainAccess();
+};
+
 async function start(){
   let saved=null;try{saved=JSON.parse(localStorage.getItem(CK))}catch(e){}
   const url=SCHOOL_DB.url.trim().replace(/\/+$/,'');
